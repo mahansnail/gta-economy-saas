@@ -1,0 +1,172 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Server {
+  id String @id @default(cuid())
+
+  gangs Gang[]
+}
+
+model Gang {
+  id       String @id @default(cuid())
+  serverId String
+
+  server Server @relation(fields: [serverId], references: [id])
+
+  slug String
+  name String
+
+  members GangMember[]
+  perms   GangPermission[]
+
+  ranks      Rank[]
+  players    Player[]
+  activities Activity[]
+
+  createdAt DateTime @default(now())
+
+  // 🔥 اینو اصلاح کن
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([serverId, slug])
+}
+
+model GangPermission {
+  id     String @id @default(cuid())
+  gangId String
+
+  key     String // kafe.manage, bank.withdraw
+  enabled Boolean @default(false)
+
+  gang Gang @relation(fields: [gangId], references: [id])
+}
+
+model GangMember {
+  id String @id @default(cuid())
+
+  gangId String
+  gang   Gang @relation(fields: [gangId], references: [id])
+
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id])
+
+  role String @default("member")
+
+  joinedAt DateTime @default(now())
+}
+
+model Rank {
+  id String @id @default(cuid())
+
+  name String
+
+  gangId String
+  gang   Gang @relation(fields: [gangId], references: [id])
+
+  players Player[]
+}
+
+model Player {
+  id String @id @default(cuid())
+
+  steamHex String @unique
+  name     String
+
+  baleUserId   String? @unique
+  baleUsername String?
+  
+  gameLevel Int @default(1)
+
+  wallet Int @default(0)
+  score  Int @default(0)
+
+  isActive Boolean @default(true)
+
+  joinDate   DateTime @default(now())
+  lastActive DateTime @updatedAt
+
+  lockedBalance Int @default(1000000)
+  totalPenalty  Int @default(0)
+
+  gangId String?
+  gang   Gang? @relation(fields: [gangId], references: [id])
+
+  rankId String?
+  rank   Rank? @relation(fields: [rankId], references: [id])
+
+  // 🔥 اینو اضافه کن (حل ارور GangMember)
+  gangMembers GangMember[]
+
+  transactions  Transaction[]
+  vehicleStates VehicleState[]
+  activities    Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Activity {
+  id String @id @default(cuid())
+
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id])
+
+  gangId String
+  gang   Gang   @relation(fields: [gangId], references: [id])
+
+  type ActivityType
+
+  amount Int
+
+  description String?
+
+  createdAt DateTime @default(now())
+}
+
+enum ActivityType {
+  XP_GAIN
+  VEHICLE_DAMAGED
+  ENGINE_LOST
+  FINE_ISSUED
+}
+
+model Transaction {
+  id String @id @default(cuid())
+
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id])
+
+  type String
+  amount Int
+  description String?
+
+  createdAt DateTime @default(now())
+}
+
+model VehicleState {
+  id String @id @default(cuid())
+
+  vehicleId String @unique
+
+  lastPlayerId String?
+  lastPlayer   Player? @relation(fields: [lastPlayerId], references: [id])
+
+  isTaken Boolean @default(false)
+  isImpounded Boolean @default(false)
+
+  lastHealth Int @default(100)
+  lastEngine Int @default(100)
+
+  updatedAt DateTime @updatedAt
+}

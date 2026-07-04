@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "public"."Gang" ADD COLUMN     "isActive" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "maxMembers" INTEGER NOT NULL DEFAULT 20,
+ADD COLUMN     "weeklyIncome" INTEGER NOT NULL DEFAULT 0;
